@@ -11,11 +11,25 @@ namespace JwtWithIdentity.Controllers
     {
         private readonly ITodoListItemService _todoItemService;
 
+        public TodoItemController(ITodoListItemService todoItemService)
+        {
+            _todoItemService = todoItemService;
+        }
+
         [Authorize]
         [HttpPost("Create")]
-        public IActionResult Create([FromBody] TodoItemAddDto todoItem)
+        public async Task<IActionResult> Create([FromBody] TodoItemAddDto todoItem)
         {
-            _todoItemService.CreateTodo(todoItem);
+            if (todoItem == null)
+            {
+                return BadRequest("TodoItem cannot be null");
+            }
+
+            var created = await _todoItemService.CreateTodo(todoItem);
+
+            if (!created)
+                return BadRequest("Todo item could not be created. Maybe duplicate or invalid.");
+
             return Ok("Todo item created...");
         }
     }

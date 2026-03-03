@@ -9,13 +9,21 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using JwtWithIdentity.BackgroundServices;
+using JwtWithIdentity.Repositories.Abstract.Interfaces;
+using JwtWithIdentity.Repositories.Concretes.Implementations;
+using JwtWithIdentity.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
 builder.Services.AddControllers();
+builder.Services.Configure<EmailSettings>(
+    builder.Configuration.GetSection("EmailSettings"));
+
 builder.Services.AddSingleton<IEmailService, EmailService>();
+builder.Services.AddScoped<ITodoListRepository, TodoListRepository>();
+builder.Services.AddScoped<ITodoListItemService,TodoListItemService>();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 //builder.Services.AddSwaggerGen();
@@ -99,7 +107,6 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-app.UseCors("AllowAll");
 
 
 // Configure the HTTP request pipeline.
@@ -110,6 +117,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseAuthentication();
+app.UseCors("AllowAll");
+
 app.UseAuthorization();
 
 app.MapControllers();

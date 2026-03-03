@@ -2,11 +2,11 @@
 using System.Net.Mail;
 using Microsoft.Extensions.Options;
 using JwtWithIdentity.Services.Abstracts;
+
 namespace JwtWithIdentity.Services.Concretes
 {
     public class EmailService : IEmailService
     {
-
         private readonly EmailSettings _emailSettings;
 
         public EmailService(IOptions<EmailSettings> options)
@@ -14,27 +14,43 @@ namespace JwtWithIdentity.Services.Concretes
             _emailSettings = options.Value;
         }
 
-        public async Task SendEmailAsync(string ToEmail)
+        public async Task SendEmailAsync(string toEmail)
         {
-            var smptClient = new SmtpClient();
+            if (string.IsNullOrEmpty(toEmail))
+            {
+                Console.WriteLine("email nulldu");
+                return;
+            }
 
-            smptClient.Host = _emailSettings.Host;
-            smptClient.DeliveryMethod = SmtpDeliveryMethod.Network;
-            smptClient.UseDefaultCredentials = false;
-            smptClient.Port = 587;
-            smptClient.Credentials = new NetworkCredential(_emailSettings.Email, _emailSettings.Password);
-            smptClient.EnableSsl = true;
+            using var smtpClient = new SmtpClient
+            {
+                Host = _emailSettings.Host,
+                Port = 587,
+                DeliveryMethod = SmtpDeliveryMethod.Network,
+                UseDefaultCredentials = false,
+                Credentials = new NetworkCredential(_emailSettings.Email, _emailSettings.Password),
+                EnableSsl = true
+            };
 
-            var mailMessage = new MailMessage();
+            using var mailMessage = new MailMessage
+            {
+                From = new MailAddress(_emailSettings.Email),
+                Subject = "Todo Xatırlatma - Son Tarix Yaxınlaşır!",
+                Body = "<h3>Xəbərdarlıq!</h3><p>Todo itemin expire datesi <b>1 gündən az</b> qalıb.</p>",
+                IsBodyHtml = true
+            };
 
-            mailMessage.From = new MailAddress(_emailSettings.Email);
-            mailMessage.To.Add(ToEmail);
+            mailMessage.To.Add(toEmail);
 
-            mailMessage.Body = "todo itemin expire datesi 1 gunden az qalib";
-            mailMessage.IsBodyHtml = true;
-
-
-            await smptClient.SendMailAsync(mailMessage);
+            try
+            {
+                await smtpClient.SendMailAsync(mailMessage);
+                Console.WriteLine($"Email gonderildi: {toEmail}");
+            }
+            catch (SmtpException ex)
+            {
+                Console.WriteLine($"Email gonderilmedi: {toEmail} — xeta: {ex.Message}");
+            }
         }
     }
 }
